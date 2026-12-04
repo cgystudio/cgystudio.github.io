@@ -369,7 +369,7 @@ footer::before{content:'';position:absolute;left:0;top:0;width:100%;height:3px;b
       <figure class="shot"><img src="assets/kill_04.webp" data-gallery="g4" loading="lazy" alt="个人作品场景"></figure>
     </div>
     <div class="proj-video">
-      <video src="assets/kill_show_1440.mp4" poster="assets/kill_video_poster.webp?v=1" controls preload="none" playsinline></video>
+      <video poster="assets/kill_video_poster.webp?v=1" controls preload="none" playsinline data-av1="kill_show_1440_av1.mp4" data-h264="kill_show_1440.mp4"><source src="assets/kill_show_1440.mp4" type="video/mp4"></video>
       <span class="playb" aria-hidden="true"></span>
     </div>
   </article>
@@ -473,25 +473,33 @@ document.addEventListener('error', function(e){
 </script>
 
 <script>
-/* 视频改走国内加速代理（ghfast.top），失败自动回落 GitHub 原始地址 */
+/* 视频：AV1 优先（更省带宽，画质同级），不支持则回落 H.264；均走国内加速代理，代理挂了回落本地 */
 (function () {
   var P = 'https://ghfast.top/https://raw.githubusercontent.com/cgystudio/cgystudio.github.io/main/assets/';
-  var list = document.querySelectorAll('video[src^="assets/"]');
-  for (var i = 0; i < list.length; i++) {
+  var probe = document.createElement('video');
+  var canAV1 = probe.canPlayType('video/mp4; codecs="av01.0.05M.08"') !== '';
+  var vids = document.querySelectorAll('video');
+  for (var i = 0; i < vids.length; i++) {
     (function (v) {
+      var av1 = v.getAttribute('data-av1');
+      var h264 = v.getAttribute('data-h264');
       var local = v.getAttribute('src');
-      var name = local.split('/').pop();
-      v.setAttribute('data-local', local);
+      var name = h264 || (local && local.indexOf('assets/') === 0 ? local.split('/').pop() : null);
+      if (!name) return;
+      var useAV1 = canAV1 && av1;
+      v.setAttribute('data-local', 'assets/' + name);
       v.addEventListener('error', function () {
-        var cur = v.getAttribute('src') || '';
-        var fallback = v.getAttribute('data-local');
-        if (fallback && cur.indexOf('ghfast.top') > -1) {
-          v.setAttribute('src', fallback);
-          v.load();
-        }
+        if (v.getAttribute('data-fellback')) return;
+        v.setAttribute('data-fellback', '1');
+        v.innerHTML = '<source src="assets/' + name + '" type="video/mp4">';
+        v.load();
       }, true);
-      v.setAttribute('src', P + name);
-    })(list[i]);
+      var html = '';
+      if (useAV1) html += '<source src="' + P + av1 + '" type=\'video/mp4\'>';
+      html += '<source src="' + P + name + '" type="video/mp4">';
+      v.innerHTML = html;
+      v.load();
+    })(vids[i]);
   }
 })();
 </script>
