@@ -474,36 +474,70 @@ document.addEventListener('error', function(e){
 
 <script>
 /* 视频：<source> 已内联（AV1 优先 / H.264 兜底，浏览器按 codecs 自动选）。
-   滚到附近就提前缓冲（比图片更早触发），点播放即秒开。 */
+   预热策略：一条一条排队缓冲，避免多条同时抢带宽把图片挤掉；
+   鼠标移上去 / 手指碰到 / 点播放 时，那条立刻插队优先缓冲。 */
 (function () {
   var boxes = [].slice.call(document.querySelectorAll('.proj-video'));
-  function warm(box) {
-    if (box.dataset.warm) return;
+  var queue = [], busy = false;
+
+  function vid(box) { return box.querySelector('video'); }
+  function isHeavy(box) {
+    var sc = box.querySelector('source');
+    return !!sc && sc.getAttribute('src').indexOf('kill_') > -1;
+  }
+  function startWarm(box) {
+    var v = vid(box);
+    if (!v || box.dataset.warm) { busy = false; pump(); return; }
     box.dataset.warm = '1';
-    var v = box.querySelector('video');
-    if (!v) return;
+    busy = true;
     v.preload = 'auto';
     try { v.load(); } catch (e) {}
+    var t = setTimeout(finish, 20000);
+    function finish() { clearTimeout(t); v.removeEventListener('canplaythrough', finish); busy = false; pump(); }
+    v.addEventListener('canplaythrough', finish, { once: true });
+    v.addEventListener('progress', function () {
+      var b = v.buffered;
+      if (b.length && v.duration && b.end(b.length - 1) > v.duration * 0.85) finish();
+    });
+    v.addEventListener('error', finish, { once: true });
   }
-  function heavy(box) {
-    var sc = box.querySelector('source');
-    return !!sc && sc.getAttribute('src').indexOf('kill_') > -1;   /* 20MB，最后再拉 */
+  function pump() {
+    if (busy) return;
+    while (queue.length) {
+      var box = queue.shift();
+      if (!box.dataset.warm) { startWarm(box); return; }
+    }
   }
+  function enqueue(box) {
+    if (box.dataset.warm || queue.indexOf(box) > -1) return;
+    queue.push(box);
+    pump();
+  }
+  function urgent(box) {                      /* 用户已经要看这条了 */
+    if (box.dataset.warm) return;
+    queue = queue.filter(function (b) { return b !== box; });
+    busy = false;
+    startWarm(box);
+  }
+
   if ('IntersectionObserver' in window) {
     var early = [], late = [];
-    boxes.forEach(function (b) { (heavy(b) ? late : early).push(b); });
+    boxes.forEach(function (b) { (isHeavy(b) ? late : early).push(b); });
     var ioA = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { ioA.unobserve(e.target); warm(e.target); } });
+      es.forEach(function (e) { if (e.isIntersecting) { ioA.unobserve(e.target); enqueue(e.target); } });
     }, { rootMargin: '3000px 0px' });
     early.forEach(function (b) { ioA.observe(b); });
     var ioB = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { ioB.unobserve(e.target); warm(e.target); } });
+      es.forEach(function (e) { if (e.isIntersecting) { ioB.unobserve(e.target); enqueue(e.target); } });
     }, { rootMargin: '600px 0px' });
     late.forEach(function (b) { ioB.observe(b); });
   }
+
   boxes.forEach(function (b) {
-    b.addEventListener('pointerenter', function () { warm(b); }, { passive: true });
-    b.addEventListener('touchstart', function () { warm(b); }, { passive: true });
+    b.addEventListener('pointerenter', function () { urgent(b); }, { passive: true });
+    b.addEventListener('touchstart', function () { urgent(b); }, { passive: true });
+    var v = vid(b);
+    if (v) v.addEventListener('play', function () { urgent(b); });
   });
 })();
 </script>
