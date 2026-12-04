@@ -488,8 +488,8 @@ document.addEventListener('error', function(e){
     var v = vid(b);
     if (!v || b.dataset.warm) return;
     b.dataset.warm = '1';
-    v.preload = 'auto';
-    try { v.load(); } catch (e) {}
+    if (v.preload !== 'auto') { v.preload = 'auto'; }
+    if (v.readyState === 0 && !v.currentSrc) { try { v.load(); } catch (e) {} }
   }
   /* 离视口底边最近、且在前方 2600px 内的那条 */
   function nearest() {
@@ -518,8 +518,7 @@ document.addEventListener('error', function(e){
   boxes.forEach(function (b) {
     b.addEventListener('pointerenter', function () { warm(b); }, { passive: true });
     b.addEventListener('touchstart', function () { warm(b); }, { passive: true });
-    var v = vid(b);
-    if (v) v.addEventListener('play', function () { warm(b); });
+    /* 不要在 play 事件里再 load()，那会把刚启动的播放打断（AbortError） */
   });
 })();
 </script>
