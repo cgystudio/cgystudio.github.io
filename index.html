@@ -471,5 +471,29 @@ document.addEventListener('error', function(e){
   t.src = base + '?r=' + Date.now();
 }, true);
 </script>
+
+<script>
+/* 视频改走国内加速代理（ghfast.top），失败自动回落 GitHub 原始地址 */
+(function () {
+  var P = 'https://ghfast.top/https://raw.githubusercontent.com/cgystudio/cgystudio.github.io/main/assets/';
+  var list = document.querySelectorAll('video[src^="assets/"]');
+  for (var i = 0; i < list.length; i++) {
+    (function (v) {
+      var local = v.getAttribute('src');
+      var name = local.split('/').pop();
+      v.setAttribute('data-local', local);
+      v.addEventListener('error', function () {
+        var cur = v.getAttribute('src') || '';
+        var fallback = v.getAttribute('data-local');
+        if (fallback && cur.indexOf('ghfast.top') > -1) {
+          v.setAttribute('src', fallback);
+          v.load();
+        }
+      }, true);
+      v.setAttribute('src', P + name);
+    })(list[i]);
+  }
+})();
+</script>
 </body>
 </html>
