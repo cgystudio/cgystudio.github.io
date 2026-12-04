@@ -473,50 +473,23 @@ document.addEventListener('error', function(e){
 </script>
 
 <script>
-/* 视频分发：多个国内加速镜像竞速选最快 -> AV1 优先(更省带宽) -> 不支持则 H.264 -> 全失败回落本地 */
+/* 视频：AV1 优先（更省带宽，同级画质），不支持则回落 H.264；均为本站直连（实测 386KB/s，播放只需约 130KB/s） */
 (function () {
-  var MIRRORS = [
-    'https://ghfast.top/https://raw.githubusercontent.com/cgystudio/cgystudio.github.io/main/assets/',
-    'https://gh-proxy.com/https://raw.githubusercontent.com/cgystudio/cgystudio.github.io/main/assets/'
-  ];
   var probe = document.createElement('video');
   var canAV1 = probe.canPlayType('video/mp4; codecs="av01.0.05M.08"') !== '';
   var vids = [].slice.call(document.querySelectorAll('video'));
-
-  function testMirror(base) {
-    var t0 = Date.now();
-    return fetch(base + 'kill_video_poster.webp', { cache: 'no-store' })
-      .then(function (r) { return r.blob(); })
-      .then(function () { return { base: base, ms: Date.now() - t0 }; })
-      .catch(function () { return { base: base, ms: 1e9 }; });
-  }
-
-  function attach(base) {
-    vids.forEach(function (v) {
-      var av1 = v.getAttribute('data-av1');
-      var h264 = v.getAttribute('data-h264');
-      var local = v.getAttribute('src');
-      var name = h264 || (local && local.indexOf('assets/') === 0 ? local.split('/').pop() : null);
-      if (!name) return;
-      v.setAttribute('data-local', 'assets/' + name);
-      v.addEventListener('error', function () {
-        if (v.getAttribute('data-fellback')) return;
-        v.setAttribute('data-fellback', '1');
-        v.innerHTML = '<source src="assets/' + name + '" type="video/mp4">';
-        v.load();
-      }, true);
-      var html = '';
-      if (canAV1 && av1) html += '<source src="' + base + av1 + '" type="video/mp4">';
-      html += '<source src="' + base + name + '" type="video/mp4">';
-      v.innerHTML = html;
-      v.load();
-    });
-  }
-
-  Promise.all(MIRRORS.map(testMirror)).then(function (res) {
-    res.sort(function (a, b) { return a.ms - b.ms; });
-    attach(res[0].base);
-  }).catch(function () { attach(MIRRORS[0]); });
+  vids.forEach(function (v) {
+    var av1 = v.getAttribute('data-av1');
+    var h264 = v.getAttribute('data-h264');
+    var local = v.getAttribute('src');
+    var name = h264 || (local && local.indexOf('assets/') === 0 ? local.split('/').pop() : null);
+    if (!name) return;
+    var html = '';
+    if (canAV1 && av1) html += '<source src="assets/' + av1 + '" type="video/mp4">';
+    html += '<source src="assets/' + name + '" type="video/mp4">';
+    v.innerHTML = html;
+    v.load();
+  });
 })();
 </script>
 </body>
