@@ -485,8 +485,11 @@ document.addEventListener('error', function(e){
 
   function vid(b) { return b.querySelector('video'); }
   function isHeavy(b) {
+    var v = b.querySelector('video');
     var sc = b.querySelector('source');
-    return !!sc && sc.getAttribute('src').indexOf('kill_') > -1;
+    var src = (sc && sc.getAttribute('src')) || (v && v.getAttribute('src')) || '';
+    /* kill_ 20MB；cr_ 每段 70~90MB（10:30 长片）→ 一律不自动预热，只在点播放/悬停时才拉 */
+    return src.indexOf('kill_') > -1 || src.indexOf('cr_') > -1;
   }
   function warm(b) {
     var v = vid(b);
