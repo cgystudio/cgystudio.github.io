@@ -344,6 +344,10 @@ footer::before{content:'';position:absolute;left:0;top:0;width:100%;height:3px;b
       <figure class="shot"><img src="assets/mat8_2.webp" data-gallery="g4" data-i="9" loading="lazy" alt="材质渲染 · 自然瓦作构件 8 组" fetchpriority="low" decoding="async"></figure>
       <figure class="shot"><img src="assets/mat_kit.webp" data-gallery="g4" data-i="10" loading="lazy" alt="资产模块总览：建筑模块 / 屋面瓦作 / 山石 / 植被 / 地面平台" fetchpriority="low" decoding="async"></figure>
     </div>
+    <div class="proj-video">
+      <video id="crVideo" poster="assets/cr_poster.webp?v=1" controls preload="none" playsinline src="assets/cr_1.mp4?v=1"></video>
+      <span class="playb" aria-hidden="true"></span>
+    </div>
     <div class="stack auto nocap">
       <figure class="shot"><img src="assets/moon_3.webp" data-gallery="g4" data-i="11" loading="lazy" alt="登月场景" fetchpriority="low" decoding="async"></figure>
     </div>
@@ -519,6 +523,23 @@ document.addEventListener('error', function(e){
     b.addEventListener('pointerenter', function () { warm(b); }, { passive: true });
     b.addEventListener('touchstart', function () { warm(b); }, { passive: true });
     /* 不要在 play 事件里再 load()，那会把刚启动的播放打断（AbortError） */
+  });
+})();
+</script>
+<script>
+/* 山寺白模展示片（10:30 / 1440p60）：GitHub 单文件上限 100MB，故切 4 段连续播放 */
+(function () {
+  var v = document.getElementById('crVideo');
+  if (!v) return;
+  var parts = ['assets/cr_1.mp4?v=1', 'assets/cr_2.mp4?v=1', 'assets/cr_3.mp4?v=1', 'assets/cr_4.mp4?v=1'];
+  var i = 0;
+  v.addEventListener('ended', function () {
+    if (i < parts.length - 1) {
+      i++;
+      v.src = parts[i];
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    }
   });
 })();
 </script>
