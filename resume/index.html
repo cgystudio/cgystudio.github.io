@@ -1321,6 +1321,14 @@ body{padding:0 !important;background:#fff !important;display:block !important;}
 @media (max-width:720px){#backhome{right:12px;bottom:16px;padding:9px 13px;font-size:12px}}
 @media print{#backhome{display:none !important}}
 </style>
+<style>
+/* ---- 打印分页修正：每个作品组另起一页，通栏图略微收窄，避免整页空白/大块留白 ---- */
+@media print{
+  .wgroup{ break-before: page; page-break-before: always; }
+  .band img{ width: 90%; margin: 0 auto; display: block; }
+  .matwrap .band img{ width: 80%; margin: 0 auto; }
+}
+</style>
 </head>
 <body>
 
