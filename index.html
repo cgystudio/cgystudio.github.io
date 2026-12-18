@@ -537,5 +537,60 @@ document.addEventListener('error', function(e){
   });
 })();
 </script>
+
+<script id="mirror-fallback">
+/* 国内线路兜底 v1（2026-12-18）：GitHub Pages 抽风/超时时自动切 jsDelivr 镜像 */
+(function () {
+  var MIRROR = 'https://gcore.jsdelivr.net/gh/cgystudio/cgystudio.github.io@main/';
+  function toMirror(url) {
+    if (!url || url.indexOf('assets/') !== 0) return null;
+    return MIRROR + url.split('?')[0];
+  }
+  /* ---- 图片：出错或 1.6s 还没好 → 切镜像 ---- */
+  [].slice.call(document.querySelectorAll('img[src^="assets/"]')).forEach(function (img) {
+    var switched = false;
+    function swap() {
+      if (switched) return;
+      var m = toMirror(img.getAttribute('src'));
+      if (!m) return;
+      switched = true;
+      img.src = m;
+    }
+    img.addEventListener('error', swap);
+    var timer = setTimeout(function () {
+      if (!img.complete || img.naturalWidth === 0) swap();
+    }, 1600);
+    img.addEventListener('load', function () { clearTimeout(timer); });
+  });
+  /* ---- 视频：loadstart 后 5s 还没拿到元数据 → 源换镜像（jsDelivr 单文件上限 20MB） ---- */
+  function toMirrorVideo(v) {
+    var doneOnce = v.dataset.mirrored;
+    if (doneOnce) return;
+    v.dataset.mirrored = '1';
+    [].slice.call(v.querySelectorAll('source')).forEach(function (s) {
+      var src = s.getAttribute('src') || '';
+      if (/^assets\//.test(src)) {
+        if (/kill_show_1440_av1/.test(src)) { s.parentNode.removeChild(s); return; } /* 20.9MB 超限，交给 18.1MB 的 H.264 */
+        s.src = MIRROR + src.split('?')[0];
+      }
+    });
+    var vsrc = v.getAttribute('src') || '';
+    if (/^assets\//.test(vsrc) && vsrc.indexOf('assets/cr_') !== 0) {   /* cr_ 4 段 72~90MB 超 jsDelivr 上限，保持原链 */
+      v.src = MIRROR + vsrc.split('?')[0];
+    }
+    try { v.load(); } catch (e) {}
+  }
+  [].slice.call(document.querySelectorAll('video')).forEach(function (v) {
+    var armed = false;
+    v.addEventListener('loadstart', function () {
+      if (armed) return; armed = true;
+      setTimeout(function () {
+        if (!v.dataset.mirrored && v.readyState < 1) toMirrorVideo(v);
+      }, 5000);
+    });
+    v.addEventListener('loadedmetadata', function () { armed = true; });
+  });
+})();
+</script>
 </body>
 </html>
